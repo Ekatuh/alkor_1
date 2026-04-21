@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="finance-cards">
+
+    <div class="finance-card finance-income">
+        <div class="finance-card-text">
+            Доходы
+            <b>{{ income }}</b>
+        </div>
+        <img src="{{ url_for('static', filename='images/business.png') }}">
+    </div>
+
+    <div class="finance-card finance-expense">
+        <div class="finance-card-text">
+            Расходы
+            <b>{{ expense }}</b>
+        </div>
+        <img src="{{ url_for('static', filename='images/earning.png') }}">
+    </div>
+
+    <div class="finance-card finance-profit">
+        <div class="finance-card-text">
+            Прибыль
+            <b>{{ profit }}</b>
+        </div>
+        <img src="{{ url_for('static', filename='images/portfolio.png') }}">
+    </div>
+
+</div>
+
+<div class="finance-row">
+
+
+    <div class="finance-left">
+
+        <div class="finance-box1">
+            <h3>Прибыль за период</h3>
+
+            <input class="finance-date" type="date" id="dateFrom">
+            <input class="finance-date" type="date" id="dateTo">
+
+            <button class="finance-btn" onclick="loadPeriodProfit()">Показать</button>
+
+            <div class="finance-inner2" id="periodResult">0</div>
+        </div>
+
+        <div class="finance-box">
+            <h3>Добавить статью</h3>
+            <button class="finance-btn2" onclick="openModal()">Добавить</button>
+        </div>
+
+    </div>
+
+   
+    <div class="finance-right">
+        <div class="finance-box">
+            <h3>Статьи доходов и расходов</h3>
+
+            <div class="finance-inner finance-table">
+                <table>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Статья</th>
+                        <th>Сумма</th>
+                        <th>Тип</th>
+                        <th></th>
+                    </tr>
+
+                    {% for i in items %}
+                    <tr>
+                        <td>{{ i[4] }}</td>
+                        <td>{{ i[1] }}</td>
+                        <td>{{ i[2] }}</td>
+                        <td>
+                            {% if i[3] == 'income' %}
+                                Доход
+                            {% elif i[3] == 'expense' %}
+                                Расход
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form method="POST" action="/delete_finance/{{ i[0] }}">
+                                <button class="finance-btn4">Удалить</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<div id="financeModal" class="finance-modal">
+    <div class="finance-modal-content">
+
+        <div class="modal-header">
+            <h3>Добавить статью</h3>
+            <span class="modal-close" onclick="closeModal()">×</span>
+        </div>
+
+        <form method="POST" action="/add_finance">
+            <input name="title" placeholder="Название статьи" required>
+            <input name="amount" type="number" placeholder="Сумма" required>
+
+            <select name="type">
+                <option value="income">Доход</option>
+                <option value="expense">Расход</option>
+            </select>
+
+            <button class="finance-btn3">Сохранить</button>
+        </form>
+    </div>
+</div>
+
+<script>
+function loadPeriodProfit(){
+    const from = document.getElementById("dateFrom").value;
+    const to = document.getElementById("dateTo").value;
+
+    fetch(`/finance_period?from=${from}&to=${to}`)
+    .then(r => r.json())
+    .then(data => {
+        document.getElementById("periodResult").innerText = data.profit;
+    });
+}
+
+function openModal(){
+    document.getElementById("financeModal").style.display="flex";
+}
+
+function closeModal(){
+    document.getElementById("financeModal").style.display="none";
+}
+</script>
+
+{% endblock %}

@@ -1,0 +1,352 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="period-bar">
+
+<div class="period-select-wrap">
+
+<select id="periodSelect" class="period-select">
+<option value="">Период</option>
+<option value="30">Месяц</option>
+<option value="90">Квартал</option>
+<option value="180">Полгода</option>
+<option value="365">Год</option>
+</select>
+
+</div>
+
+<input type="date" id="dateFrom" class="period-date">
+<input type="date" id="dateTo" class="period-date">
+
+<button class="period-btn" onclick="buildReport()">Построить</button>
+
+</div>
+
+
+<div id="placeholder" class="rep-placeholder">
+
+<h2>Выберите период для построения отчета</h2>
+<img src="{{ url_for('static', filename='images/51dbf480-167a-4ad5-9365-f34d4c588838.png') }}">
+
+</div>
+
+
+
+
+
+<div class="rep-analytics" id="analyticsBlock" style="display:none">
+
+    <div id="reportContent" style="display:none">
+
+<div class="rep-cards">
+
+<div class="rep-card">
+Продано еврокубов
+<b id="kpiNormal">0</b>
+</div>
+
+<div class="rep-card">
+Продано брака
+<b id="kpiDefect">0</b>
+</div>
+
+<div class="rep-card">
+Найдено брака
+<b id="kpiDefectCreated">0</b>
+</div>
+
+<div class="rep-card">
+Прибыль за период
+<b id="kpiProfit">0 ₽</b>
+</div>
+
+<div class="rep-card">
+% брака
+<b id="kpiDefectPercent">0%</b>
+</div>
+
+<div class="rep-card">
+Темп роста продаж
+<b id="kpiGrowth">0%</b>
+</div>
+
+</div>
+
+<h2 class="rep-analytics-title">Аналитика за период</h2>
+
+<div class="rep-analytics-grid">
+
+<div class="rep-chart-big">
+<canvas id="salesStockChart"></canvas>
+</div>
+
+<div class="rep-chart-big">
+<canvas id="financeChart"></canvas>
+</div>
+
+<div class="rep-chart-big">
+<canvas id="profitChart"></canvas>
+</div>
+
+<div class="rep-chart-big">
+<canvas id="stagesChart"></canvas>
+</div>
+
+<div class="rep-chart-big">
+<canvas id="normDefChart"></canvas>
+</div>
+
+<div class="rep-chart-big">
+<canvas id="pieChart"></canvas>
+</div>
+
+<script>
+
+let charts=[]
+
+function destroyCharts(){
+charts.forEach(c=>c.destroy())
+charts=[]
+}
+
+function quickPeriod(days){
+
+let to = new Date()
+let from = new Date()
+from.setDate(to.getDate()-days)
+
+dateFrom.value = from.toISOString().split('T')[0]
+dateTo.value = to.toISOString().split('T')[0]
+
+buildReport()
+
+}
+
+function buildReport(){
+
+let from = dateFrom.value
+let to = dateTo.value
+
+if(!from || !to){
+alert("Выберите даты")
+return
+}
+
+fetch(`/api/report?from=${from}&to=${to}`)
+.then(r=>r.json())
+.then(data=>{
+
+placeholder.style.display="none"
+analyticsBlock.style.display="block"
+reportContent.style.display="block"
+
+destroyCharts()
+
+// KPI
+kpiNormal.innerText = data.kpi.sold_normal
+kpiDefect.innerText = data.kpi.sold_defect
+kpiDefectCreated.innerText = data.kpi.defect_created
+kpiProfit.innerText = data.kpi.profit + " ₽"
+
+// % БРАКА
+let total = data.kpi.sold_normal + data.kpi.sold_defect
+
+let percent = 0
+if(total > 0){
+percent = (data.kpi.sold_defect / total) * 100
+}
+
+kpiDefectPercent.innerText = percent.toFixed(1) + "%"
+
+
+// ТЕМП РОСТА
+kpiGrowth.innerText = data.kpi.growth + "%"
+
+// SALES + STOCK
+charts.push(new Chart(salesStockChart,{
+type:'bar',
+data:{
+labels:data.sales.labels,
+datasets:[
+{
+label:'Отгружено',
+data:data.sales.values,
+backgroundColor:'#a8b8ff'
+},
+{
+type:'line',
+label:'Тренд продаж',
+data:data.sales.trend,
+borderColor:'#ffb6d9',
+backgroundColor:'#ffb6d933',
+tension:0.4,
+fill:true
+}
+]
+},
+options:{
+plugins:{
+title:{
+display:true,
+text:'Динамика отгрузки'
+}
+}
+}
+}))
+
+// FINANCE
+charts.push(new Chart(financeChart,{
+type:'bar',
+data:{
+labels:data.finance.labels,
+datasets:[
+{
+label:'Доход',
+data:data.finance.income,
+backgroundColor:'#a8e6cf'
+},
+{
+label:'Расход',
+data:data.finance.expense,
+backgroundColor:'#ffd3b6'
+}
+]
+},
+options:{
+plugins:{
+title:{
+display:true,
+text:'Доходы и расходы'
+}
+}
+}
+}))
+
+// PROFIT LINE
+let profitData = data.finance.income.map((v,i)=>v-data.finance.expense[i])
+
+charts.push(new Chart(profitChart,{
+type:'line',
+data:{
+labels:data.finance.labels,
+datasets:[{
+label:'Прибыль',
+data:profitData,
+borderColor:'#b5b9ff',
+backgroundColor:'#b5b9ff33',
+tension:0.4,
+fill:true
+}]
+},
+options:{
+plugins:{
+title:{
+display:true,
+text:'Прибыль'
+}
+}
+}
+}))
+
+// STAGE DOUGHNUT
+charts.push(new Chart(stagesChart,{
+type:'doughnut',
+data:{
+labels:['Грязные','Мойка','Ремонт','Сушка','Готовые','Брак'],
+datasets:[{
+data:data.stages,
+backgroundColor:[
+'#d6d9df',
+'#b5e2fa',
+'#ffe0ac',
+'#c1f0dc',
+'#a8e6cf',
+'#ffaaa5'
+]
+}]
+},
+options:{
+plugins:{
+title:{
+display:true,
+text:'Состояние кубов'
+}
+}
+}
+}))
+
+// STACK SALES
+charts.push(new Chart(normDefChart,{
+type:'bar',
+data:{
+labels:['Продажи'],
+datasets:[
+{
+label:'Нормальные',
+data:[data.kpi.sold_normal],
+backgroundColor:'#a8e6cf'
+},
+{
+label:'Брак',
+data:[data.kpi.sold_defect],
+backgroundColor:'#ffaaa5'
+}
+]
+},
+options:{
+plugins:{
+title:{
+display:true,
+text:'Продажи нормальных и брака'
+}
+}
+}
+}))
+
+// PIE
+charts.push(new Chart(pieChart,{
+type:'pie',
+data:{
+labels:['Нормальные','Брак'],
+datasets:[{
+data:[
+data.kpi.sold_normal,
+data.kpi.sold_defect
+],
+backgroundColor:[
+'#a8e6cf',
+'#ffaaa5'
+]
+}]
+},
+options:{
+plugins:{
+title:{
+display:true,
+text:'Соотношение продаж'
+}
+}
+}
+}))
+
+})
+
+}
+
+periodSelect.onchange = function(){
+
+let days = this.value
+if(!days) return
+
+let to = new Date()
+let from = new Date()
+from.setDate(to.getDate()-days)
+
+dateFrom.value = from.toISOString().split('T')[0]
+dateTo.value = to.toISOString().split('T')[0]
+
+}
+
+</script>
+
+{% endblock %}

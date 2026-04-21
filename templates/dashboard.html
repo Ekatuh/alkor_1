@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="cards-row">
+    <div class="stat-card cyan">
+        <div>
+            На складе
+            <b>{{ total_cubes }}</b>
+        </div>
+        <img src="{{ url_for('static', filename='images/forklift.png') }}">
+    </div>
+
+    <div class="stat-card green">
+        <div>
+            Готовых
+            <b>{{ clean_cubes }}</b>
+        </div>
+        <img src="{{ url_for('static', filename='images/soap.png') }}">
+    </div>
+
+    <div class="stat-card orange">
+        <div>
+            В ремонте
+            <b>{{ repair_cubes }}</b>
+        </div>
+        <img src="{{ url_for('static', filename='images/tool.png') }}">
+    </div>
+
+    <div class="stat-card gradient-red">
+        <div>
+            Брак
+            <b>{{ defect_cubes }}</b>
+        </div>
+        <img src="{{ url_for('static', filename='images/damage.png') }}">
+    </div> 
+</div>
+
+<div class="profit-card">
+    <div>
+        Прибыль за месяц:
+        <b>{{ month_profit }} ₽</b>
+    </div>
+    <img src="{{ url_for('static', filename='images/icons8-прибыль-100.png') }}">
+</div>
+
+<div class="charts-row">
+
+    <!-- ГРАФИК -->
+    <div class="chart-box">
+        <h3>Динамика продаж</h3>
+        <div class="chart-inner">
+            <canvas id="salesChart"></canvas>
+        </div>
+    </div>
+
+    <!-- ТАБЛИЦА -->
+    <div class="chart-box">
+        <h3>Наличие товаров</h3>
+        <div class="chart-inner">
+
+            <table class="stock-table">
+                <tr>
+                    <th>Товар</th>
+                    <th>Количество</th>
+                </tr>
+
+                {% for p in products_stock %}
+                <tr>
+                    <td>{{ p[0] }}</td>
+                    <td>{{ p[1] }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+
+        </div>
+    </div>
+
+</div>
+
+<div id="chart-data"
+     data-sales-labels='{{ sales_labels|safe }}'
+     data-sales-values='{{ sales_values|safe }}'>
+</div>
+
+<script>
+
+const dataBlock = document.getElementById('chart-data');
+
+const labels = JSON.parse(dataBlock.dataset.salesLabels || "[]");
+const values = JSON.parse(dataBlock.dataset.salesValues || "[]");
+
+if(labels.length){
+
+new Chart(document.getElementById('salesChart'), {
+    type: 'line',
+    data: {
+        labels: labels,
+        datasets: [{
+            label: 'Продано',
+            data: values,
+            borderColor: '#5B6CFF',
+            backgroundColor: 'rgba(91,108,255,0.2)',
+            tension: 0.4,
+            fill: true
+        }]
+    },
+    options:{
+        responsive:true,
+        maintainAspectRatio:false,
+        scales:{
+            y:{
+                beginAtZero:true
+            }
+        }
+    }
+});
+
+}
+
+</script>
+
+{% endblock %}

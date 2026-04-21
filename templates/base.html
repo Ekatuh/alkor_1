@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Warehouse</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='images/Лого.png') }}">
+</head>
+<body class="app-body">
+
+<div class="layout">
+
+    <aside class="sidebar">
+
+        <a href="{{ url_for('dashboard') }}"
+           class="menu-item {% if request.path == '/dashboard' %}active{% endif %}">
+            <img src="{{ url_for('static', filename='images/icons8-главная-64.png') }}">
+            <span>Главная</span>
+        </a>
+
+        <a href="{{ url_for('stock') }}"
+            class="menu-item {% if request.path == '/stock' %}active{% endif %}">
+            <img src="{{ url_for('static', filename='images/icons8-разгрузка-курьерского-автомобиля-64.png') }}">
+            <span>Приход/Расход</span>
+        </a>
+
+        <a href="{{ url_for('operations') }}"
+           class="menu-item {% if request.path == '/operations' %}active{% endif %}">
+            <img src="{{ url_for('static', filename='images/icons8-стрелки-сортировки-64.png') }}">
+            <span>Операции</span>
+        </a>
+
+        <a href="{{ url_for('finance') }}"
+           class="menu-item {% if request.path == '/finance' %}active{% endif %}">
+            <img src="{{ url_for('static', filename='images/icons8-денежное-обращение-64.png') }}">
+            <span>Финансы</span>
+        </a>
+
+        <a href="{{ url_for('reports') }}"
+           class="menu-item {% if request.path == '/reports' %}active{% endif %}">
+            <img src="{{ url_for('static', filename='images/icons8-столбчатая-диаграмма-64.png') }}">
+            <span>Отчеты</span>
+        </a>
+
+        <a href="{{ url_for('settings') }}"
+           class="menu-item {% if request.path == '/settings' %}active{% endif %}">
+            <img src="{{ url_for('static', filename='images/icons8-гаечный-ключ-64.png') }}">
+            <span>Настройки</span>
+        </a>
+
+        <a href="{{ url_for('logout') }}" class="menu-exit">
+            <img src="{{ url_for('static', filename='images/icons8-идентификатор-лица-64.png') }}">
+            <span>Вход/Выход</span>
+        </a>
+
+    </aside>
+
+    <main class="content">
+        {% block content %}{% endblock %}
+    </main>
+
+</div>
+
+<div id="noAccessModal" class="modal">
+    <div class="modal-content" style="max-width:420px;text-align:center">
+        <h3 style="margin-bottom:15px">Нет доступа</h3>
+        <p>У вас нет доступа к данной странице</p>
+        <button class="add-btn" onclick="closeNoAccess()">Ок</button>
+    </div>
+</div>
+
+<script>
+
+function showNoAccess(){
+    document.getElementById("noAccessModal").style.display="flex"
+}
+
+function closeNoAccess(){
+    document.getElementById("noAccessModal").style.display="none"
+}
+
+/* ПЕРЕХВАТ КЛИКОВ МЕНЮ */
+document.querySelectorAll(".sidebar a.menu-item").forEach(link => {
+
+    link.addEventListener("click", function(e){
+
+        e.preventDefault()
+
+        fetch(this.href,{
+            headers:{
+                "X-Requested-With":"XMLHttpRequest"
+            }
+        })
+        .then(res => {
+
+            if(res.status === 403){
+                showNoAccess()
+                return
+            }
+
+            // если доступ есть — обычный переход
+            window.location.href = this.href
+        })
+
+    })
+
+})
+
+</script>
+
+</body>
+</html>

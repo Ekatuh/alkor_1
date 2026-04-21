@@ -1,0 +1,353 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="status-wrapper">
+
+<div class="status-row_oper">
+
+<div class="status-card gradient-green">
+<img src="{{ url_for('static', filename='images/soap.png') }}">
+<div>Готовые</div>
+<b id="cleanCount">{{ counts.clean }}</b>
+</div>
+
+<div class="status-card gradient-gray">
+<img src="{{ url_for('static', filename='images/platelet.png') }}">
+<div>Грязные</div>
+<b id="dirtyCount">{{ counts.dirty }}</b>
+</div>
+
+<div class="status-card gradient-blue">
+<img src="{{ url_for('static', filename='images/power-washing.png') }}">
+<div>На мойке</div>
+<b id="washCount">{{ counts.wash }}</b>
+</div>
+
+<div class="status-card gradient-cyan">
+<img src="{{ url_for('static', filename='images/heater.png') }}">
+<div>На сушке</div>
+<b id="dryCount">{{ counts.dry }}</b>
+</div>
+
+<div class="status-card gradient-orange">
+<img src="{{ url_for('static', filename='images/tool.png') }}">
+<div>В ремонте</div>
+<b id="repairCount">{{ counts.repair }}</b>
+</div>
+
+<div class="status-card gradient-red">
+<img src="{{ url_for('static', filename='images/damage.png') }}">
+<div>Брак</div>
+<b id="defectCount">{{ counts.defect }}</b>
+</div>
+
+</div>
+
+</div>
+
+
+<div class="buttons-wrapper">
+
+<div class="buttons-row">
+
+<button onclick="openMove(1,2,'Отправка на мойку')">Отправить на мойку</button>
+<button onclick="openMove(2,3,'Отправка в ремонт')">Отправить в ремонт</button>
+<button onclick="openMove(3,4,'Отправка на сушку')">Отправить на сушку</button>
+<button onclick="openReady()">Отметить готовые</button>
+<button onclick="openDefect()">Списать в брак</button>
+
+</div>
+
+</div>
+
+
+<div class="log-block">
+
+<h2>Журнал операций</h2>
+
+<div class="log-table">
+
+<table id="logTable">
+<tr>
+<th>Количество</th>
+<th>Дата</th>
+<th>Стадия</th>
+</tr>
+
+{% for l in log %}
+<tr>
+<td>{{ l[0] }}</td>
+<td>{{ l[1] }}</td>
+<td>{{ l[2] }}</td>
+</tr>
+{% endfor %}
+
+</table>
+
+</div>
+
+</div>
+
+
+<div id="moveModal" class="modal">
+
+<div class="modal-content_oper">
+
+<div class="modal-header">
+<h3 id="moveTitle">Операция</h3>
+<span class="modal-close" onclick="closeModal()">×</span>
+</div>
+
+<div class="ready-info" id="readyBlock">
+Количество еврокубов прошедших все стадии: <b id="readyInfo">0</b>
+</div>
+
+<input id="moveQty" type="number" placeholder="Количество">
+
+<div id="moveError" class="error-textstock"></div>
+
+<button class="modal-btn" onclick="sendMove()">Сохранить</button>
+
+</div>
+</div>
+<div id="defectModal" class="modal">
+
+<div class="modal-content_oper">
+
+<div class="modal-header">
+<h3>Списать в брак</h3>
+<span class="modal-close" onclick="closeDefect()">×</span>
+</div>
+
+<div class="defect-stage-grid">
+
+<div class="defect-stage" onclick="selectStage(1)">
+Грязные
+<b id="defDirty">0</b>
+</div>
+
+<div class="defect-stage" onclick="selectStage(2)">
+Мойка
+<b id="defWash">0</b>
+</div>
+
+<div class="defect-stage" onclick="selectStage(3)">
+Ремонт
+<b id="defRepair">0</b>
+</div>
+
+<div class="defect-stage" onclick="selectStage(4)">
+Сушка
+<b id="defDry">0</b>
+</div>
+
+<div class="defect-stage" onclick="selectStage(5)">
+Готовые
+<b id="defReady">0</b>
+</div>
+
+</div>
+
+<input id="defectQty" type="number" placeholder="Количество">
+
+<div id="defectError" class="error-textstock"></div>
+
+<button class="modal-btn" onclick="sendDefect()">Списать</button>
+
+</div>
+</div>
+
+<script>
+
+let FROM=0
+let TO=0
+
+function openMove(f,t,title){
+
+FROM=f
+TO=t
+
+document.getElementById("moveTitle").innerText=title
+document.getElementById("moveModal").style.display="flex"
+
+document.getElementById("readyBlock").style.display="none"
+
+}
+
+function closeModal(){
+document.getElementById("moveModal").style.display="none"
+document.getElementById("moveError").innerText=""
+}
+
+function sendMove(){
+
+let qty = parseInt(document.getElementById("moveQty").value)
+
+if(!qty || qty <= 0){
+document.getElementById("moveError").innerText = "Введите корректное количество"
+return
+}
+
+fetch("/move_cubes",{
+method:"POST",
+headers:{'Content-Type':'application/x-www-form-urlencoded'},
+body:`from=${FROM}&to=${TO}&qty=${qty}`
+})
+.then(r=>r.json())
+.then(d=>{
+
+if(d.status === "error"){
+document.getElementById("moveError").innerText = d.message
+return
+}
+
+closeModal()
+refreshStatus()
+
+})
+
+}
+
+function refreshStatus(){
+
+fetch("/api/status_counts")
+.then(r=>r.json())
+.then(data=>{
+
+cleanCount.innerText=data.clean
+dirtyCount.innerText=data.dirty
+washCount.innerText=data.wash
+dryCount.innerText=data.dry
+repairCount.innerText=data.repair
+defectCount.innerText = data.defect
+
+renderLog(data.log)
+
+})
+
+}
+
+function renderLog(log){
+
+let html=`
+<tr>
+<th>Количество</th>
+<th>Дата</th>
+<th>Стадия</th>
+</tr>
+`
+
+log.forEach(l=>{
+html+=`
+<tr>
+<td>${ l[0] }</td>
+<td>${ l[1] }</td>
+<td>${ l[2] }</td>
+</tr>
+`
+})
+
+logTable.innerHTML=html
+
+}
+
+function openReady(){
+
+document.getElementById("moveModal").style.display="flex"
+document.getElementById("moveTitle").innerText="Отметить готовые"
+
+document.getElementById("readyBlock").style.display="block"
+
+fetch("/api/ready_count")
+.then(r=>r.json())
+.then(d=>{
+
+if(d.status === "ok"){
+document.getElementById("readyInfo").innerText = d.ready
+}else{
+document.getElementById("readyInfo").innerText = 0
+}
+
+})
+
+document.getElementById("moveQty").value = ""   // поле пустое
+
+FROM = 4
+TO = 5
+}
+
+function openDefect(){
+
+document.getElementById("defectModal").style.display="flex"
+document.getElementById("defectQty").value=""
+document.getElementById("defectError").innerText=""
+
+fetch("/api/status_counts")
+.then(r=>r.json())
+.then(d=>{
+defDirty.innerText=d.dirty
+defWash.innerText=d.wash
+defRepair.innerText=d.repair
+defDry.innerText=d.dry
+defReady.innerText=d.clean
+})
+
+}
+
+
+function closeDefect(){
+document.getElementById("defectModal").style.display="none"
+document.getElementById("defectError").innerText=""
+}
+
+function sendDefect(){
+
+let qty = parseInt(document.getElementById("defectQty").value)
+
+if(!DEF_STAGE){
+defectError.innerText="Выберите стадию"
+return
+}
+
+if(!qty || qty<=0){
+defectError.innerText="Введите количество"
+return
+}
+
+fetch("/defect_cubes",{
+method:"POST",
+headers:{'Content-Type':'application/x-www-form-urlencoded'},
+body:`stage=${DEF_STAGE}&qty=${qty}`
+})
+.then(r=>r.json())
+.then(d=>{
+
+if(d.status==="error"){
+defectError.innerText=d.message
+return
+}
+
+closeDefect()
+refreshStatus()
+
+})
+
+}
+
+let DEF_STAGE = 0
+
+function selectStage(stage){
+
+DEF_STAGE = stage
+
+document.querySelectorAll(".defect-stage").forEach(el=>{
+el.classList.remove("active")
+})
+
+event.currentTarget.classList.add("active")
+
+}
+
+</script>
+
+{% endblock %}

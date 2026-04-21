@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="operations-row">
+
+<div class="op-card">
+<h2 class="prih-rashtecst">Приход товаров</h2>
+<button class="add-btnstock" onclick="openModal('incomeModal')">+ Добавить</button>
+
+<div class="op-table">
+<table>
+<tr>
+<th>Дата</th>
+<th>Товар</th>
+<th>Кол-во</th>
+<th>Сумма</th>
+</tr>
+
+{% for o in operations if o[2]=='IN' %}
+<tr>
+<td>{{ o[5] }}</td>
+<td>{{ o[1] }}</td>
+<td>{{ o[3] }}</td>
+<td>{{ o[4] }}</td>
+</tr>
+{% endfor %}
+
+</table>
+</div>
+</div>
+
+
+<div class="op-card">
+<h2 class="prih-rashtecst">Расход товаров</h2>
+<button class="add-btnstock" onclick="openModal('outModal')">+ Добавить</button>
+
+<div class="op-table">
+<table>
+<tr>
+<th>Дата</th>
+<th>Товар</th>
+<th>Кол-во</th>
+<th>Сумма</th>
+</tr>
+
+{% for o in operations if o[2]=='OUT' %}
+<tr>
+<td>{{ o[5] }}</td>
+<td>{{ o[1] }}</td>
+<td>{{ o[3] }}</td>
+<td>{{ o[4] }}</td>
+</tr>
+{% endfor %}
+
+</table>
+</div>
+</div>
+
+</div>
+
+<!-- МОДАЛКА ПРИХОД -->
+<div id="incomeModal" class="modal">
+<div class="modal-content">
+
+<div class="modal-header">
+<h3>Приход</h3>
+<span onclick="closeModal('incomeModal')" class="modal-close">×</span>
+</div>
+
+<form id="incomeForm">
+
+<select name="product_id">
+{% for p in products %}
+<option value="{{ p[0] }}">{{ p[1] }}</option>
+{% endfor %}
+</select>
+
+<input name="quantity" type="number" placeholder="Количество" required>
+<input name="amount" type="number" placeholder="Сумма" required>
+<input name="date" type="date" required>
+
+<div id="incomeErr" class="error-textstock"></div>
+
+<button class="add-btn">Сохранить</button>
+
+</form>
+
+</div>
+</div> 
+
+<!-- МОДАЛКА РАСХОД -->
+<div id="outModal" class="modal">
+<div class="modal-content">
+
+<div class="modal-header">
+<h3>Расход</h3>
+<span onclick="closeModal('outModal')" class="modal-close">×</span>
+</div>
+
+<form id="outForm">
+
+<select name="product_id">
+{% for p in products %}
+    <option value="{{ p[0] }}">{{ p[1] }}</option>
+{% endfor %}
+</select>
+
+<select name="sell_type" id="sellType">
+    <option value="normal">Обычная продажа</option>
+    <option value="defect">Продажа брака</option>
+</select>
+
+<input type="number" step="1" name="quantity" placeholder="Количество" required>
+<input type="number" step="0.01" name="amount" placeholder="Сумма" required>
+
+<!-- НОВОЕ ПОЛЕ -->
+<input 
+type="number" 
+step="1" 
+name="discount_percent" 
+id="discountInput"
+placeholder="Скидка %" 
+style="display:none"
+>
+
+<input type="date" name="date" required>
+
+<div id="outError" class="error-textstock"></div>
+
+<button class="add-btn">Сохранить</button>
+
+</form>
+
+</div>
+</div>
+
+
+<script>
+
+document.getElementById("outForm").addEventListener("submit", function(e){
+
+    e.preventDefault();
+
+    const formData = new FormData(this);
+
+    fetch("/add_outcome", {
+        method: "POST",
+        body: formData
+    })
+    .then(r => r.json())
+    .then(data => {
+
+        if(data.status === "error"){
+            document.getElementById("outError").innerText = data.message;
+        }
+        else{
+            location.reload();
+        }
+
+    });
+
+});
+
+function openModal(id){
+document.getElementById(id).style.display="flex";
+}
+
+function closeModal(id){
+document.getElementById(id).style.display="none";
+}
+document.getElementById("incomeForm").addEventListener("submit",function(e){
+
+e.preventDefault()
+
+fetch("/add_income",{
+method:"POST",
+body:new FormData(this)
+})
+.then(r=>{
+if(r.redirected){
+location.href=r.url
+return
+}
+return r.json()
+})
+.then(d=>{
+if(!d) return
+if(d.status==="error"){
+incomeErr.innerText=d.message
+}
+})
+
+
+})
+document.getElementById("sellType").addEventListener("change", function(){
+
+    if(this.value === "defect"){
+        document.getElementById("discountInput").style.display = "block"
+    }else{
+        document.getElementById("discountInput").style.display = "none"
+    }
+
+})
+</script>
+
+{% endblock %}

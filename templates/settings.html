@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h1 class="settings-title">Настройки</h1>
+
+<div class="settings-row">
+
+<!-- ================= НОМЕНКЛАТУРА ================= -->
+
+<div class="settings-block">
+
+<div class="settings-header">
+<button onclick="openModal('productModal')" class="add-btn">+ Добавить</button>
+</div>
+
+<div class="table-container" style="height:320px;overflow-y:auto">
+<table>
+<tr>
+<th>№</th>
+<th>Номенклатура</th>
+<th></th>
+</tr>
+
+{% for p in products %}
+<tr>
+<td>{{ loop.index }}</td>
+<td>{{ p[1] }}</td>
+<td>
+<form method="POST" action="/delete_product/{{ p[0] }}">
+<button class="delete-btn">Удалить</button>
+</form>
+</td>
+</tr>
+{% endfor %}
+</table>
+</div>
+
+</div>
+
+
+<!-- ================= СОТРУДНИКИ ================= -->
+
+<div class="settings-block">
+
+<div class="settings-header">
+<button onclick="openModal('userModal')" class="add-btn">+ Добавить</button>
+</div>
+
+<div class="table-container" style="height:320px;overflow-y:auto">
+
+<table id="usersTable">
+<tr>
+<th>ФИО</th>
+<th>Логин</th>
+<th>Роль</th>
+<th></th>
+</tr>
+</table>
+
+</div>
+
+</div>
+
+</div>
+
+
+<!-- ================= МОДАЛКА СОТРУДНИКА ================= -->
+
+<div id="userModal" class="modal">
+<div class="modal-content">
+
+<div class="modal-header">
+<h3>Создать сотрудника</h3>
+<span class="modal-close" onclick="closeModal('userModal')">×</span>
+</div>
+
+<form id="userForm">
+
+<input name="full_name" placeholder="ФИО" required>
+<input name="login" placeholder="Логин" required>
+<input name="password" placeholder="Пароль" required>
+
+<select name="role">
+<option value="worker">Работник</option>
+<option value="manager">Менеджер</option>
+<option value="director">Директор</option>
+<option value="administrator">Администратор</option>
+</select>
+
+<button class="add-btn">Создать</button>
+
+</form>
+
+</div>
+</div>
+
+
+<!-- ================= МОДАЛКА НОМЕНКЛАТУРЫ ================= -->
+
+<div id="productModal" class="modal">
+<div class="modal-content">
+<div class="modal-header">
+<h3>Добавить номенклатуру</h3>
+<span class="modal-close" onclick="closeModal('productModal')">×</span>
+</div>
+
+<form method="POST" action="/add_product">
+<input name="name" placeholder="Название" required>
+<button class="add-btn">Сохранить</button>
+</form>
+
+</div>
+</div>
+
+
+<script>
+
+function openModal(id){
+document.getElementById(id).style.display="flex"
+}
+
+function closeModal(id){
+document.getElementById(id).style.display="none"
+}
+
+
+// ===== загрузка сотрудников =====
+
+function loadUsers(){
+
+fetch('/api/users')
+.then(r=>r.json())
+.then(data=>{
+
+let html = `
+<tr>
+<th>ФИО</th>
+<th>Логин</th>
+<th>Роль</th>
+<th></th>
+</tr>
+`
+
+data.forEach(u=>{
+if(u[4]){ // только активные
+html+=`
+<tr>
+<td>${u[1]}</td>
+<td>${u[2]}</td>
+<td>${u[3]}</td>
+<td><button onclick="deleteUser(${u[0]})" class="delete-btn">Удалить</button></td>
+</tr>
+`
+}
+})
+
+usersTable.innerHTML = html
+
+})
+
+}
+
+loadUsers()
+
+
+// ===== создание =====
+
+userForm.addEventListener("submit",e=>{
+e.preventDefault()
+
+fetch('/create_user',{
+method:'POST',
+body:new FormData(userForm)
+})
+.then(r=>r.json())
+.then(()=>{
+closeModal('userModal')
+loadUsers()
+})
+})
+
+
+// ===== удаление =====
+
+function deleteUser(id){
+
+fetch('/delete_user/'+id,{
+method:'POST'
+})
+.then(r=>r.json())
+.then(()=>{
+loadUsers()
+})
+
+}
+
+</script>
+
+{% endblock %}

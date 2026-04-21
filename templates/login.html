@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Вход</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="login-body">
+
+<div class="login-container">
+
+<div class="left-block">
+<img src="{{ url_for('static', filename='images/warehouse-logistics-illustration.png') }}">
+</div>
+
+<div class="right-block">
+
+<h1 class="main-title">ООО "АЛЬКОР"</h1>
+
+<form action="/login" method="POST" class="login-form">
+
+<h2>Вход</h2>
+
+<label>Логин</label>
+<input type="text" name="login" required>
+
+<label>Пароль</label>
+<input type="password" name="password" required>
+
+<div class="forgot-pass" onclick="showForgot()">Забыли пароль?</div>
+
+{% if error %}
+<div style="color:#ffb3b3;margin-top:10px;font-weight:bold">
+{{ error }}
+</div>
+{% endif %}
+
+<button type="submit">Войти</button>
+
+</form>
+
+</div>
+</div>
+
+
+<!-- popup -->
+
+<div id="forgotModal" class="modal">
+<div class="modal-content">
+<h3>Если забыли пароль — обратитесь к администратору</h3>
+<button onclick="closeForgot()">Закрыть</button>
+</div>
+</div>
+
+<script>
+function showForgot(){
+document.getElementById("forgotModal").style.display="flex"
+}
+function closeForgot(){
+document.getElementById("forgotModal").style.display="none"
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,7 @@
+flask
+psycopg2-binary
+werkzeug
+aiogram
+asyncpg
+python-dotenv
+passlib
