@@ -632,46 +632,54 @@ async def notify():
     while True:
 
         try:
+            now = datetime.now()
 
-            c = await conn()
+            # проверяем: ровно 18:00
+            if now.hour == 18 and now.minute == 0:
 
-            ready = await c.fetchval("select count(*) from eurocubes where stage_id=5")
-            total = await c.fetchval("select count(*) from eurocubes where stage_id!=6")
+                c = await conn()
 
-            profit = await c.fetchval("""
-                select coalesce(sum(
-                    case when type='income' then amount else -amount end
-                ),0)
-                from finance_transactions
-                where date(created_at)=current_date
-            """)
+                ready = await c.fetchval("select count(*) from eurocubes where stage_id=5")
+                total = await c.fetchval("select count(*) from eurocubes where stage_id!=6")
 
-            users = await c.fetch("""
-                select telegram_id
-                from users
-                where role in ('director','administrator')
-                and telegram_id is not null
-            """)
+                profit = await c.fetchval("""
+                    select coalesce(sum(
+                        case when type='income' then amount else -amount end
+                    ),0)
+                    from finance_transactions
+                    where date(created_at)=current_date
+                """)
 
-            await c.close()
+                users = await c.fetch("""
+                    select telegram_id
+                    from users
+                    where role in ('director','administrator')
+                    and telegram_id is not null
+                """)
 
-            for u in users:
+                await c.close()
 
-                if ready < 20:
-                    await bot.send_message(u["telegram_id"], f"⚠️ Мало готовых кубов: {ready}")
+                for u in users:
 
-                if total < 50:
-                    await bot.send_message(u["telegram_id"], f"⚠️ Всего кубов мало: {total}")
+                    if ready < 20:
+                        await bot.send_message(u["telegram_id"], f"⚠️ Мало готовых кубов: {ready}")
 
-                await bot.send_message(
-                    u["telegram_id"],
-                    f"💰 Прибыль сегодня: {profit}"
-                )
+                    if total < 50:
+                        await bot.send_message(u["telegram_id"], f"⚠️ Всего кубов мало: {total}")
+
+                    await bot.send_message(
+                        u["telegram_id"],
+                        f"💰 Прибыль сегодня: {profit}"
+                    )
+
+                # важно: чтобы не отправляло несколько раз в 18:00
+                await asyncio.sleep(60)
 
         except Exception as e:
             print("notify error", e)
 
-        await asyncio.sleep(3600)
+        # проверка каждую минуту
+        await asyncio.sleep(60)
 
 @dp.message(Command("stock"))
 async def cmd_stock(message: types.Message):
